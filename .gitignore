@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+models/
+data/
+monitoring/prediction_log.jsonl
+monitoring/drift_report*.html
+mlruns/
+.env
+*.joblib

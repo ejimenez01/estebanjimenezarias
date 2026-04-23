@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest   # GitHub Actions doesn't offer M1; code is cross-platform
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests (no model required)
+        run: pytest tests/test_model.py::TestCleanText tests/test_model.py::TestStructuralFeatures -v
+
+      - name: Train model (for integration tests)
+        run: |
+          # Download dataset from Kaggle if KAGGLE_KEY is available
+          # Otherwise skip integration tests
+          if [ -f "data/Phishing_Email.csv" ]; then
+            python src/train.py
+          else
+            echo "No dataset found — skipping model training"
+          fi
+
+      - name: Run integration tests (if model trained)
+        run: |
+          if [ -f "models/best_model.joblib" ]; then
+            pytest tests/ -v --tb=short
+          else
+            echo "No model found — running unit tests only"
+            pytest tests/test_model.py::TestCleanText tests/test_model.py::TestStructuralFeatures -v
+          fi

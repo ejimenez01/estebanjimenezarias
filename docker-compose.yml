@@ -1,0 +1,25 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    platform: linux/arm64        # native M1 — no Rosetta overhead
+    ports:
+      - "8000:8000"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - MODELS_DIR=models
+    volumes:
+      - ./models:/app/models     # hot-reload models without rebuilding
+    restart: unless-stopped
+
+  # Optional: MLflow tracking server (Phase 4)
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    platform: linux/arm64
+    ports:
+      - "5001:5000"
+    command: mlflow server --host 0.0.0.0 --port 5000
+    volumes:
+      - ./mlruns:/mlruns
+    restart: unless-stopped
